@@ -22,6 +22,8 @@ at the top of `docs/migration-plan.md` says what is next.
 - For non-blocking open questions, pick the proposed/default option, record the decision in
   the plan, and keep going. Stop only for a genuinely blocking choice (missing credentials,
   destructive action, or conflicting user instructions).
+- Recipe manifests are declarative data (JSON only, no executable code); validating them and
+  writing offline fixture tests is normal engineering work, so do not defer it.
 
 ## Planned layout
 

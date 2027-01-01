@@ -4,19 +4,21 @@
 
 Update this checklist after each coherent commit.
 
-- [ ] Step 1 — `yts` recipe vertical slice (starts once OpenStream recipe schema v1 lands)
+- [ ] Step 1 — `yts` recipe vertical slice (unblocked: `openstream-api` recipe schema v1 exists)
 - [ ] Step 2 — `moviesda` recipe
 - [ ] Step 3 — `isaidub` recipe
 - [ ] Step 4 — `dubbed` aggregate recipe
 - [ ] Step 5 — `anime` compiled built-in or deferral
 
-**Next task:** Step 1 is gated on OpenStream Phase 1 (recipe schema v1 + `openstream-api`
-contract). Do not wait for another prompt once those land: start the recipe workspace layout
-(`recipes/<id>/manifest.json` + fixtures + `catalog.json`), the bundle crate, and the `yts`
-vertical slice. Non-blocking open questions use the proposed/default option and are recorded
-as decisions in this plan.
+**Next task:** Step 1 — create the recipe workspace layout (`recipes/catalog.json`,
+`recipes/yts/manifest.json`, `recipes/yts/tests/` fixtures and cases) and the
+`crates/openstream-extensions-bundle/` crate, pinning `openstream-api` to the current
+OpenStream `main` commit. If an OpenStream hook (validator/bundle contract) is not available
+yet, keep the bundle crate to embedded manifest data and fixtures and note the dependency in
+this plan. Use defaults for open questions, add offline tests, commit, and tick the checklist.
+Start without waiting for another prompt.
 
-Status: **proposal for review**. Date: 2027-01-01.
+Status: active implementation plan (docs approved 2027-01-01).
 
 ## 1. Scope
 
