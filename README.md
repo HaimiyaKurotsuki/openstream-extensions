@@ -21,8 +21,8 @@ existing extensions are being migrated to recipes (and built-ins where needed); 
 
 ## Status
 
-Scaffold + architecture review. Implementation starts after the OpenStream architecture plan
-and recipe schema v1 are approved.
+Recipe schema v1 lands with OpenStream Phase 1; then Step 1 (`yts` vertical slice) starts.
+See the progress checklist in [docs/migration-plan.md](docs/migration-plan.md).
 
 ## Planned layout
 

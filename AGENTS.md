@@ -10,8 +10,18 @@ Existing extensions are being migrated from Python; see `docs/migration-plan.md`
 
 ## Status
 
-Scaffold + architecture review. No workspace or recipes exist yet; the layout and recipe
-schema v1 land with Phase 1/2 of the OpenStream migration plan.
+Docs approved, implementation active. No workspace or recipes exist yet; the layout and
+recipe schema v1 land with Phase 1/2 of the OpenStream migration plan. The progress checklist
+at the top of `docs/migration-plan.md` says what is next.
+
+## Starting work
+
+- When the user says to start, continue, or follow the migration plan, don't ask which task
+  to do. Read `docs/migration-plan.md`, take the first unchecked progress item (or its
+  "Next task" line), and implement it.
+- For non-blocking open questions, pick the proposed/default option, record the decision in
+  the plan, and keep going. Stop only for a genuinely blocking choice (missing credentials,
+  destructive action, or conflicting user instructions).
 
 ## Planned layout
 

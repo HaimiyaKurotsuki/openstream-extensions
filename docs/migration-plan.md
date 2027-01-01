@@ -1,5 +1,21 @@
 # Migration plan: eiga-extensions → openstream-extensions
 
+## 0. Progress
+
+Update this checklist after each coherent commit.
+
+- [ ] Step 1 — `yts` recipe vertical slice (starts once OpenStream recipe schema v1 lands)
+- [ ] Step 2 — `moviesda` recipe
+- [ ] Step 3 — `isaidub` recipe
+- [ ] Step 4 — `dubbed` aggregate recipe
+- [ ] Step 5 — `anime` compiled built-in or deferral
+
+**Next task:** Step 1 is gated on OpenStream Phase 1 (recipe schema v1 + `openstream-api`
+contract). Do not wait for another prompt once those land: start the recipe workspace layout
+(`recipes/<id>/manifest.json` + fixtures + `catalog.json`), the bundle crate, and the `yts`
+vertical slice. Non-blocking open questions use the proposed/default option and are recorded
+as decisions in this plan.
+
 Status: **proposal for review**. Date: 2027-01-01.
 
 ## 1. Scope
