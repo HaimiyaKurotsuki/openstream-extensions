@@ -49,6 +49,14 @@ of the OpenStream migration plan.
   tests. Keep live probes behind ignored tests or separate scripts.
 - Port behavior from the Python extensions with `rust-port`: port their tests/fixtures first,
   keep observable behavior, and record deliberate differences.
+- **Parity gate with `rust-anything`:** for each ported extension unit (search parsing, year
+  handling, resolve, link parsing), record the original Python extension's behavior on
+  fixtures/cases, replay the same inputs against the Rust port, diff, and pass `gate` before
+  marking the unit done. The skill is vendored in `.agents/skills/rust-anything/` and the MCP
+  server is wired in `opencode.json`; the CLI is a local prerequisite
+  (`cargo install rust-anything`). Recordings are committed — use fixtures/made-up values and
+  never real credentials or cookies in recorded inputs. If the full `whole-app` flow does not
+  fit a ported command's GUI choices, still use `record`/`diff`/`gate` on the pure units.
 
 ### Workflow
 

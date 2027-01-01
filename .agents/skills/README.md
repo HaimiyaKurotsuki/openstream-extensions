@@ -6,11 +6,16 @@ Nothing here is installed globally.
 
 OpenCode discovers `.agents/skills/` automatically. The repository's `opencode.json` also lists
 `.agents/skills` explicitly so these copies take precedence over same-named global skills
-(especially the Rust and workflow skills).
+(especially the Rust and workflow skills). It also wires the `rust-anything mcp` MCP server
+(requires the `rust-anything` CLI installed locally).
 
 ## Groups
 
-- **Rust:** `rust-skills`, `rust-best-practices`, `rust-review`, `rust-port`
+- **Rust:** `rust-skills`, `rust-best-practices`, `rust-review`, `rust-port`, `rust-anything`
+
+`rust-anything` is the parity-check harness for the Python → Rust extension ports: record the
+original extension's behavior on fixtures, replay the same inputs against Rust, diff, and gate.
+Use it as the check behind `rust-port` for each extension unit.
 - **Delivery workflow:** `systematic-debugging`, `test-driven-development`, `code-review`,
   `writing-plans`, `using-git-worktrees`, `finishing-a-development-branch`
 

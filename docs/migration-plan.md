@@ -14,6 +14,12 @@ Rules kept from the old repo: extensions own all source-specific logic; extensio
 never prompt; defaults/settings live in extension metadata; tests stay offline; keep files
 small and modular; commit per coherent change.
 
+**Parity checking:** every ported extension unit is verified with `rust-anything` (CLI + MCP
+server, skill vendored in `.agents/skills/rust-anything/`): record the Python extension's
+behavior on fixtures/cases, replay the same inputs against the Rust port, diff, and pass `gate`
+before marking it done. Recordings are committed; use fixture values only (no real credentials
+or cookies).
+
 ## 2. Source inventory (old `eiga-extensions`)
 
 | Extension | Id / alias | Responsibilities | Global search provider | Settings / notes |
@@ -126,6 +132,8 @@ core.
 - Commands/options and search-provider semantics ported; interactive prompts converted to
   typed choice flows; search providers never prompt.
 - Ported offline tests + regression fixtures green (`cargo test --workspace`), no live network.
+- `rust-anything` record/diff/gate passes for the ported units; any deliberate behavior
+  difference is recorded (known-diff/README/`docs/migration-plan.md`).
 - Behavior differences recorded in the crate README or `docs/migration-plan.md`.
 - No changes required in `openstream-core`; if the API is missing something, fix
   `openstream-api` in OpenStream and bump its version deliberately.
