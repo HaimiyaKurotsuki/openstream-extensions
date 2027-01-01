@@ -1,43 +1,62 @@
 # AGENTS.md — openstream-extensions
 
-Compiled-in Rust extension crates for OpenStream. This repository is the only place where
-source-specific logic (site names, selectors, domains, endpoints, catalogue parsing, search
-providers, resolution flows) lives. The OpenStream core is source-neutral and never names a
-source.
+Extension content for OpenStream: declarative recipe manifests (primary) and compiled-in Rust
+built-in crates (escape hatch). This repository is the only place where source-specific logic
+(site names, selectors, domains, endpoints, catalogue crawling, search/resolve steps) lives.
+The OpenStream core is source-neutral and never names a source.
 
 This repository is the successor to `eiga-extensions` (Python extensions for `eiga-cli`).
-Existing extensions are being ported from Python to Rust; see `docs/migration-plan.md`.
+Existing extensions are being migrated from Python; see `docs/migration-plan.md`.
 
 ## Status
 
-Scaffold + architecture review. No workspace exists yet; the layout and API land in Phase 2
-of the OpenStream migration plan.
+Scaffold + architecture review. No workspace or recipes exist yet; the layout and recipe
+schema v1 land with Phase 1/2 of the OpenStream migration plan.
 
 ## Planned layout
 
-- `crates/openstream-extensions-bundle/` — depends on every extension crate and registers
-  them with the OpenStream registry.
-- `crates/openstream-ext-<id>/` — one crate per extension with its own manifest/defaults,
-  handlers, and offline tests/fixtures.
+- `recipes/catalog.json` — index of default recipes (`id`, `version`, manifest URL).
+- `recipes/<id>/manifest.json` — one declarative recipe per source extension, with
+  `tests/` fixtures and expected outputs.
+- `crates/openstream-extensions-bundle/` — embeds the default recipes and registers every
+  compiled built-in with the OpenStream registry.
+- `crates/openstream-ext-<id>/` — compiled built-in crate only when the recipe schema cannot
+  express a source, with its own manifest/defaults, handlers, and offline tests/fixtures.
 - `docs/` — migration plan and source research notes (if still needed).
 
 ## Rules
 
 ### Boundaries
 
-- Extensions depend on the public `openstream-api` crate only. Never depend on
-  `openstream-core` or `openstream-bridge` internals, and never add source logic to the
-  OpenStream repository.
-- Extensions return typed outcomes: `SearchResult` lists from search providers,
-  `MediaRequest` for resolved media, or typed flow/choice outcomes for interactive
-  commands. They never prompt inside search and never call download/player internals.
-- Keep source-specific defaults (domains, endpoints, channel lists, modes) in the extension
-  crate's manifest/defaults so they can be overridden through `extensions.<id>` config.
-- Search providers never prompt and must declare capabilities truthfully (`supports`,
-  `year_mode`, `aggregate`, `defaults`).
-- Use HTTPS URLs. Validate/normalize untrusted upstream data inside the extension.
+- Extensions own all source-specific logic. Never add source logic, selectors, domains, or
+  source names to the OpenStream repository.
+- **Recipes are data, not code.** JSON only — no scripts, no executable content, no ad-hoc
+  fields outside the OpenStream recipe schema. Declare `permissions.hosts` explicitly and
+  keep every request inside that allowlist. Domains/endpoints/modes/defaults live in the
+  recipe settings schema so users can override them through `extensions.<id>`.
+- **Compiled built-ins are the exception**, used only when a recipe cannot express the source
+  cleanly. They depend on the public `openstream-api` crate only; never depend on
+  `openstream-core` or `openstream-bridge` internals. They return typed outcomes
+  (`SearchResult` lists, `MediaRequest`, or typed flow/choice outcomes), never prompt inside
+  search, and never call download/player internals.
+- Search providers/recipes never prompt and must declare capabilities truthfully (`supports`,
+  `year_mode`, `aggregate`, defaults).
+- Use HTTPS URLs. Validate/normalize untrusted upstream data inside the extension/recipe.
+- If a recipe needs behavior the schema lacks, propose a generic op in OpenStream's recipe
+  schema; do not add source-specific branches or hacks to the core.
 
-### Rust
+### Recipes and fixtures
+
+- Every recipe ships `tests/` with captured fixture HTML/JSON and a `cases.json` of expected
+  outputs (search results, per-source validation errors, resolve choices, `MediaRequest`).
+  Default tests stay offline with fixture data only; live probes stay behind ignored
+  tests/scripts or separate tooling.
+- Every manifest must validate against the OpenStream recipe schema (CI check) and declare a
+  canonical `updateUrl` pointing at its published manifest.
+- `recipes/catalog.json` lists all default recipes and versions; update it when adding or
+  version-bumping a recipe.
+
+### Rust (compiled built-ins)
 
 - Workspace, edition 2024. Keep files small and modular: split modules past roughly 300 lines
   or when they mix responsibilities.
@@ -45,26 +64,26 @@ of the OpenStream migration plan.
   `cargo test --workspace`, and `cargo doc --no-deps` before claiming done.
 - Explicit error types per extension; no `unwrap`/`expect`/panics in production paths.
   `#![forbid(unsafe_code)]` unless documented otherwise.
-- Tests stay offline: fixture HTML/JSON and mocked HTTP only; never hit live sites in default
-  tests. Keep live probes behind ignored tests or separate scripts.
 - Port behavior from the Python extensions with `rust-port`: port their tests/fixtures first,
   keep observable behavior, and record deliberate differences.
-- **Parity gate with `rust-anything`:** for each ported extension unit (search parsing, year
-  handling, resolve, link parsing), record the original Python extension's behavior on
-  fixtures/cases, replay the same inputs against the Rust port, diff, and pass `gate` before
-  marking the unit done. The skill is vendored in `.agents/skills/rust-anything/` and the MCP
-  server is wired in `opencode.json`; the CLI is a local prerequisite
-  (`cargo install rust-anything`). Recordings are committed — use fixtures/made-up values and
-  never real credentials or cookies in recorded inputs. If the full `whole-app` flow does not
-  fit a ported command's GUI choices, still use `record`/`diff`/`gate` on the pure units.
+- **Parity gate with `rust-anything`:** for each ported unit (recipe or built-in: search
+  parsing/filtering, year handling, resolve choices, link parsing), record the original
+  Python extension's behavior on fixtures/cases, replay the same inputs against the new recipe
+  or built-in, diff, and pass `gate` before marking the unit done. The skill is vendored in
+  `.agents/skills/rust-anything/` and the MCP server is wired in `opencode.json`; the CLI is a
+  local prerequisite (`cargo install rust-anything`). Recordings are committed — use
+  fixtures/made-up values and never real credentials or cookies in recorded inputs. If the
+  full `whole-app` flow does not fit a source's GUI choices, still use `record`/`diff`/`gate`
+  on the pure units.
 
 ### Workflow
 
 - Update docs and tests whenever behavior changes. Update `docs/migration-plan.md` when a
-  port decision or risk changes.
+  migration decision or risk changes.
 - Don't overwrite unrelated uncommitted files.
 - Commit immediately after every coherent change with a short descriptive message
-  (`feat(ext-<id>): ...`, `test(ext-<id>): ...`). Don't rewrite published tags or force-push.
+  (`feat(recipe-<id>): ...`, `feat(ext-<id>): ...`, `test(...): ...`). Don't rewrite
+  published tags or force-push.
 - Version bumps go through a script once added; the extension API version lives in
   `openstream-api`, not in this repo.
 - AI workflow uses project-local skills only: `.agents/skills/` is pinned by `opencode.json`;
@@ -79,6 +98,7 @@ Planned commands (wired in Phase 2):
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
+# plus recipe schema validation + fixture harness once wired
 ```
 
 Reference docs: `docs/migration-plan.md` and the OpenStream architecture doc
