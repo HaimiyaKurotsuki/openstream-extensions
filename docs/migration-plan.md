@@ -4,6 +4,9 @@
 
 Update this checklist after each coherent commit.
 
+The Cargo workspace, catalog and embedded-data bundle scaffold are in place.
+The catalog is empty until the first recipe is ported and parity-tested.
+
 - [ ] Step 1 — `yts` recipe vertical slice (unblocked: `openstream-api` recipe schema v1 exists)
 - [ ] Step 2 — `moviesda` recipe
 - [ ] Step 3 — `isaidub` recipe

@@ -1,0 +1,11 @@
+[package]
+name = "openstream-extensions-bundle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

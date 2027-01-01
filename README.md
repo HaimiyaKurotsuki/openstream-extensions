@@ -21,7 +21,7 @@ existing extensions are being migrated to recipes (and built-ins where needed); 
 
 ## Status
 
-Recipe schema v1 exists in OpenStream; Step 1 (`yts` vertical slice) is next. See the progress
+The bundle workspace and empty catalog are in place. Step 1 (`yts` vertical slice) is next. See the progress
 checklist in [docs/migration-plan.md](docs/migration-plan.md).
 
 ## Planned layout
