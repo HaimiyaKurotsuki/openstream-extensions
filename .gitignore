@@ -1,0 +1,15 @@
+# Rust
+/target/
+**/target/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Logs and local environment
+logs/
+*.log
+.env
+.env.*
