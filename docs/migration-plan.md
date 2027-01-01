@@ -26,7 +26,8 @@ internals; search providers never prompt; defaults/settings live in extension me
 stay offline; keep files small and modular; commit per coherent change.
 
 **Parity checking:** every migrated unit is verified with `rust-anything` (CLI + MCP server,
-skill vendored in `.agents/skills/rust-anything/`): record the Python extension's behavior on
+skill vendored in `.agents/skills/rust-anything/` and wired for each agent per
+`.agents/skills/README.md`): record the Python extension's behavior on
 fixtures/cases, replay the same inputs against the recipe (through the engine) or Rust
 built-in, diff, and pass `gate` before marking it done. Recordings are committed; use fixture
 values only (no real credentials or cookies).

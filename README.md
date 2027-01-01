@@ -39,7 +39,14 @@ crates/
 
 - [docs/migration-plan.md](docs/migration-plan.md) — migration plan from the Python extensions
 - [AGENTS.md](AGENTS.md) — repository rules for contributors and coding agents
-- [.agents/skills/README.md](.agents/skills/README.md) — project-local AI skills and provenance
+- [.agents/skills/README.md](.agents/skills/README.md) — project-local AI skills, multi-agent setup, and provenance
+
+## AI agents
+
+Canonical instructions live in [AGENTS.md](AGENTS.md) (`CLAUDE.md` and `GEMINI.md` import it).
+Project-local skills live in `.agents/skills/` (symlinked for Claude Code and Copilot), and the
+`rust-anything` MCP server is pre-wired for OpenCode, Claude Code, Codex, Antigravity, Cursor,
+and Gemini CLI. See [.agents/skills/README.md](.agents/skills/README.md) for the config map.
 
 ## License
 

@@ -70,11 +70,11 @@ schema v1 land with Phase 1/2 of the OpenStream migration plan.
   parsing/filtering, year handling, resolve choices, link parsing), record the original
   Python extension's behavior on fixtures/cases, replay the same inputs against the new recipe
   or built-in, diff, and pass `gate` before marking the unit done. The skill is vendored in
-  `.agents/skills/rust-anything/` and the MCP server is wired in `opencode.json`; the CLI is a
-  local prerequisite (`cargo install rust-anything`). Recordings are committed — use
-  fixtures/made-up values and never real credentials or cookies in recorded inputs. If the
-  full `whole-app` flow does not fit a source's GUI choices, still use `record`/`diff`/`gate`
-  on the pure units.
+  `.agents/skills/rust-anything/` and the MCP server is wired for every agent (see
+  `.agents/skills/README.md`); the CLI is a local prerequisite (`cargo install rust-anything`).
+  Recordings are committed — use fixtures/made-up values and never real credentials or cookies
+  in recorded inputs. If the full `whole-app` flow does not fit a source's GUI choices, still
+  use `record`/`diff`/`gate` on the pure units.
 
 ### Workflow
 
@@ -86,9 +86,13 @@ schema v1 land with Phase 1/2 of the OpenStream migration plan.
   published tags or force-push.
 - Version bumps go through a script once added; the extension API version lives in
   `openstream-api`, not in this repo.
-- AI workflow uses project-local skills only: `.agents/skills/` is pinned by `opencode.json`;
-  update `PROVENANCE.md` when adding/replacing a skill and never edit global skill copies
-  for this repo's work.
+- AI workflow uses project-local skills only. Canonical instructions are in `AGENTS.md`
+  (`CLAUDE.md` and `GEMINI.md` import it; `.github/copilot-instructions.md` points to it).
+  Skills live in `.agents/skills/` (read by OpenCode, Codex, Antigravity, Cursor, Gemini CLI,
+  and Copilot; `.claude/skills` and `.github/skills` symlink to it). Keep MCP server entries in
+  `opencode.json`, `.mcp.json`, `.codex/config.toml`, `.agents/mcp_config.json`,
+  `.cursor/mcp.json`, and `.gemini/settings.json` in sync. Update `PROVENANCE.md` when
+  adding/replacing a skill and never edit global skill copies for this repo's work.
 
 ## Verify
 
