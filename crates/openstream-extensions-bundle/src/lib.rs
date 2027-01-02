@@ -4,7 +4,10 @@
 pub const CATALOG: &str = include_str!("../../../recipes/catalog.json");
 
 /// Recipe manifests embedded in the application build.
-pub const DEFAULT_RECIPES: &[&str] = &[include_str!("../../../recipes/yts/manifest.json")];
+pub const DEFAULT_RECIPES: &[&str] = &[
+    include_str!("../../../recipes/yts/manifest.json"),
+    include_str!("../../../recipes/moviesda/manifest.json"),
+];
 
 #[cfg(test)]
 mod tests {

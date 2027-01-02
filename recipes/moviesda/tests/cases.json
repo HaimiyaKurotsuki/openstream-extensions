@@ -1,0 +1,197 @@
+{
+  "fixtures": {
+    "https://moviesda39.com/home.html": {
+      "file": "home.html"
+    },
+    "https://moviesda39.com/tamil-2023-movies/": {
+      "file": "year_2023.html"
+    },
+    "https://moviesda39.com/tamil-2023-movies/?page=2": {
+      "file": "year_2023_page2.html"
+    },
+    "https://moviesda39.com/tamil-movies/l/": {
+      "file": "letter_l.html"
+    },
+    "https://alt.moviesda39.com/home.html": {
+      "file": "home.html"
+    },
+    "https://alt.moviesda39.com/custom/2023/": {
+      "file": "custom_2023.html"
+    },
+    "https://www.moviesda39.com/home.html": {
+      "file": "home_cross.html"
+    },
+    "https://catalogue.moviesda39.com/tamil-movies/l/": {
+      "file": "letter_l.html"
+    },
+    "https://moviesda39.com/leo/": {
+      "file": "movie.html"
+    },
+    "https://moviesda39.com/file": {
+      "media_type": "video/mp4"
+    },
+    "https://moviesda39.com/entries/": {
+      "file": "movie_entries.html"
+    },
+    "https://moviesda39.com/server-page/": {
+      "file": "server_page.html"
+    },
+    "https://moviesda39.com/real": {
+      "media_type": "video/mp4"
+    },
+    "https://moviesda39.com/empty/": {
+      "file": "empty_movie.html"
+    }
+  },
+  "cases": [
+    {
+      "name": "search by year follows pagination, dedupes and filters junk",
+      "phase": "search",
+      "query": "  Leo  ",
+      "year": 2023,
+      "settings": {
+        "junk_titles": ["Leo Junk"]
+      },
+      "expect": {
+        "results": [
+          {
+            "title": "Leo (2023)",
+            "url": "https://moviesda39.com/leo/",
+            "source": "Moviesda",
+            "referer": "https://moviesda39.com/tamil-2023-movies/",
+            "score": 0.0
+          },
+          {
+            "title": "Leo Part 2 (2023)",
+            "url": "https://moviesda39.com/leo-2/",
+            "source": "Moviesda",
+            "referer": "https://moviesda39.com/tamil-2023-movies/?page=2",
+            "score": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "search by first letter uses letter catalogue",
+      "phase": "search",
+      "query": "  Leo  ",
+      "expect": {
+        "results": [
+          {
+            "title": "Leo",
+            "url": "https://moviesda39.com/leo/",
+            "source": "Moviesda",
+            "referer": "https://moviesda39.com/tamil-movies/l/"
+          }
+        ]
+      }
+    },
+    {
+      "name": "search rejects blank query",
+      "phase": "search",
+      "query": "   ",
+      "expect": {
+        "error_contains": "Enter a movie title."
+      }
+    },
+    {
+      "name": "search rejects short year",
+      "phase": "search",
+      "query": "Leo",
+      "year": 23,
+      "expect": {
+        "error_contains": "Enter a four-digit release year."
+      }
+    },
+    {
+      "name": "search requires year for numeric titles",
+      "phase": "search",
+      "query": "1917",
+      "expect": {
+        "error_contains": "Add a release year"
+      }
+    },
+    {
+      "name": "search uses configured domain and year endpoint",
+      "phase": "search",
+      "query": "Leo",
+      "year": 2023,
+      "settings": {
+        "domains": {
+          "site": "https://alt.moviesda39.com"
+        },
+        "endpoints": {
+          "by_year": "/custom/{year}/"
+        }
+      },
+      "expect": {
+        "results": [
+          {
+            "title": "Leo (2023)",
+            "url": "https://alt.moviesda39.com/leo/",
+            "referer": "https://alt.moviesda39.com/custom/2023/"
+          }
+        ]
+      }
+    },
+    {
+      "name": "search follows cross-host catalogue root link",
+      "phase": "search",
+      "query": "Leo",
+      "settings": {
+        "domains": {
+          "site": "https://www.moviesda39.com"
+        }
+      },
+      "expect": {
+        "results": [
+          {
+            "title": "Leo",
+            "url": "https://catalogue.moviesda39.com/leo/",
+            "referer": "https://catalogue.moviesda39.com/tamil-movies/l/"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve follows download link to media",
+      "phase": "resolve",
+      "title": "Leo (2023)",
+      "url": "https://moviesda39.com/leo/",
+      "expect": {
+        "media": {
+          "url": "https://moviesda39.com/file",
+          "title": "Leo (2023)",
+          "referer": "https://moviesda39.com/leo/",
+          "kind": "media"
+        }
+      }
+    },
+    {
+      "name": "resolve follows entry page and skips watch and junk links",
+      "phase": "resolve",
+      "title": "Leo",
+      "url": "https://moviesda39.com/entries/",
+      "settings": {
+        "junk_titles": ["Leo Junk"]
+      },
+      "expect": {
+        "media": {
+          "url": "https://moviesda39.com/real",
+          "title": "Leo",
+          "referer": "https://moviesda39.com/server-page/",
+          "kind": "media"
+        }
+      }
+    },
+    {
+      "name": "resolve fails when no links exist",
+      "phase": "resolve",
+      "title": "Leo",
+      "url": "https://moviesda39.com/empty/",
+      "expect": {
+        "error_contains": "no download or media links found"
+      }
+    }
+  ]
+}

@@ -643,7 +643,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "openstream-api"
 version = "0.1.0"
-source = "git+https://github.com/k-karthikn/OpenStream.git?rev=4a25f3dedbceb2e90038dc8ab5d96cbdae642f07#4a25f3dedbceb2e90038dc8ab5d96cbdae642f07"
+source = "git+https://github.com/k-karthikn/OpenStream.git?rev=f2fd0c12b7c89d1b21da1b97ed2d34dadf8fb7ec#f2fd0c12b7c89d1b21da1b97ed2d34dadf8fb7ec"
 dependencies = [
  "async-trait",
  "semver",
@@ -655,7 +655,7 @@ dependencies = [
 [[package]]
 name = "openstream-core"
 version = "0.1.0"
-source = "git+https://github.com/k-karthikn/OpenStream.git?rev=4a25f3dedbceb2e90038dc8ab5d96cbdae642f07#4a25f3dedbceb2e90038dc8ab5d96cbdae642f07"
+source = "git+https://github.com/k-karthikn/OpenStream.git?rev=f2fd0c12b7c89d1b21da1b97ed2d34dadf8fb7ec#f2fd0c12b7c89d1b21da1b97ed2d34dadf8fb7ec"
 dependencies = [
  "async-trait",
  "ego-tree",
