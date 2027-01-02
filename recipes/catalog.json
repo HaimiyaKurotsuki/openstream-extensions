@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "id": "yts",
+    "version": "1.0.0",
+    "manifestUrl": "https://raw.githubusercontent.com/k-karthikn/openstream-extensions/main/recipes/yts/manifest.json"
+  }
+]

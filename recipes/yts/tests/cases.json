@@ -1,0 +1,155 @@
+{
+  "fixtures": {
+    "https://1moreseed.org/search?q=jjk+2020": {
+      "file": "search.html"
+    },
+    "https://1moreseed.org/search?q=brand+new+day+2026": {
+      "file": "search.html"
+    },
+    "https://1moreseed.org/movies/brand-new-day-2026": {
+      "file": "movie.html"
+    },
+    "https://1moreseed.org/movies/brand-new-day-grouped": {
+      "file": "grouped.html"
+    },
+    "https://1moreseed.org/movies/watch-only": {
+      "file": "watch_only.html"
+    },
+    "https://1moreseed.org/movies/fallback": {
+      "file": "fallback.html"
+    }
+  },
+  "cases": [
+    {
+      "name": "search appends year and parses cards",
+      "phase": "search",
+      "query": "jjk",
+      "year": 2020,
+      "expect": {
+        "results": [
+          {
+            "title": "JUJUTSU KAISEN (2020) \u00b7 TV series",
+            "url": "https://1moreseed.org/series/jujutsu-kaisen-2020"
+          },
+          {
+            "title": "Brand New Day (2026) \u00b7 Movie",
+            "url": "https://1moreseed.org/movies/brand-new-day-2026"
+          }
+        ]
+      }
+    },
+    {
+      "name": "search rejects blank query",
+      "phase": "search",
+      "query": "   ",
+      "expect": {
+        "error_contains": "Enter a movie title."
+      }
+    },
+    {
+      "name": "search rejects short year",
+      "phase": "search",
+      "query": "jjk",
+      "year": 20,
+      "expect": {
+        "error_contains": "four-digit release year"
+      }
+    },
+    {
+      "name": "search requires year for numeric titles",
+      "phase": "search",
+      "query": "1917",
+      "expect": {
+        "error_contains": "Add a release year"
+      }
+    },
+    {
+      "name": "search normalizes mixed case and spaces",
+      "phase": "search",
+      "query": "  BRAND   New Day ",
+      "year": 2026,
+      "expect": {
+        "results": [
+          {
+            "title": "JUJUTSU KAISEN (2020) \u00b7 TV series",
+            "url": "https://1moreseed.org/series/jujutsu-kaisen-2020"
+          },
+          {
+            "title": "Brand New Day (2026) \u00b7 Movie",
+            "url": "https://1moreseed.org/movies/brand-new-day-2026"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve single magnet without prompt",
+      "phase": "resolve",
+      "title": "Brand New Day (2026) \u00b7 Movie",
+      "url": "https://1moreseed.org/movies/brand-new-day-2026",
+      "expect": {
+        "media": {
+          "url": "magnet:?xt=urn:btih:AAA&dn=brand",
+          "title": "Brand New Day (2026) \u00b7 Movie",
+          "referer": "https://1moreseed.org/movies/brand-new-day-2026",
+          "kind": "media"
+        }
+      }
+    },
+    {
+      "name": "resolve groups releases and sorts by seeds",
+      "phase": "resolve",
+      "title": "Brand New Day (2026) \u00b7 Movie",
+      "url": "https://1moreseed.org/movies/brand-new-day-grouped",
+      "choices": [
+        "[1080p] Brand.New.Day.2026.1080p.MOST.SEEDS  (3 GB \u00b7 1405 seeds)"
+      ],
+      "expect": {
+        "prompts": [
+          [
+            "[2160p] Brand.New.Day.2026.2160p.HIGH.SEEDS  (20 GB \u00b7 2000 seeds)",
+            "[1080p] Brand.New.Day.2026.1080p.MOST.SEEDS  (3 GB \u00b7 1405 seeds)",
+            "[1080p] Brand.New.Day.2026.1080p.FEW.SEEDS  (2 GB \u00b7 5 seeds)"
+          ]
+        ],
+        "media": {
+          "url": "magnet:?xt=urn:btih:HIGH&dn=high",
+          "title": "Brand New Day (2026) \u00b7 Movie",
+          "referer": "https://1moreseed.org/movies/brand-new-day-grouped",
+          "kind": "media"
+        }
+      }
+    },
+    {
+      "name": "resolve watch-only movie uses dedicated player",
+      "phase": "resolve",
+      "title": "Brand New Day (2026) \u00b7 Movie",
+      "url": "https://1moreseed.org/movies/watch-only",
+      "expect": {
+        "media": {
+          "url": "https://embed.vidsrc.si/embed/movie/1458300?autoplay=1&ds_lang=en",
+          "title": "Brand New Day (2026) \u00b7 Movie",
+          "referer": "https://1moreseed.org/movies/watch-only",
+          "kind": "stream",
+          "fallbacks": []
+        }
+      }
+    },
+    {
+      "name": "resolve watch-only adds ad-free player fallbacks",
+      "phase": "resolve",
+      "title": "Brand New Day (2026) \u00b7 Movie",
+      "url": "https://1moreseed.org/movies/fallback",
+      "expect": {
+        "media": {
+          "url": "https://embed.vidsrc.si/embed/movie/1458300?autoplay=1&ds_lang=en",
+          "title": "Brand New Day (2026) \u00b7 Movie",
+          "referer": "https://1moreseed.org/movies/fallback",
+          "kind": "stream",
+          "fallbacks": [
+            "https://embed.vidsrc.to/embed/movie/1458300"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": "^1.0",
+  "minAppVersion": "0.1.0",
+  "id": "yts",
+  "name": "YTS",
+  "version": "1.0.0",
+  "description": "Search movies and series and resolve magnet links or browser streams.",
+  "monogram": "YT",
+  "updateUrl": "https://raw.githubusercontent.com/k-karthikn/openstream-extensions/main/recipes/yts/manifest.json",
+  "capabilities": {
+    "supports": true,
+    "yearMode": "text",
+    "aggregate": false
+  },
+  "permissions": {
+    "hosts": [
+      "1moreseed.org",
+      "*.vidsrc.sh",
+      "*.vidsrc.si",
+      "*.vidsrc.to"
+    ]
+  },
+  "settings": {
+    "domain": {"type": "string", "default": "https://1moreseed.org"},
+    "search_path": {"type": "string", "default": "/search?q="}
+  },
+  "search": [
+    {"op": "normalize", "input": "query", "mode": "whitespace", "output": "needle"},
+    {"op": "validate", "input": "needle", "rule": "non_empty", "message": "Enter a movie title."},
+    {
+      "op": "if",
+      "condition": {"type": "truthy", "input": "year"},
+      "then_steps": [
+        {"op": "validate", "input": "year", "rule": "release_year", "message": "Enter a four-digit release year."},
+        {"op": "encode", "input": "needle", "mode": "query_plus", "output": "encoded"},
+        {"op": "format", "template": "{encoded}+{year}", "output": "search_query"}
+      ],
+      "else_steps": [
+        {"op": "validate", "input": "needle", "rule": "ascii_first_letter", "message": "Add a release year for titles starting with a number or Tamil letter."},
+        {"op": "encode", "input": "needle", "mode": "query_plus", "output": "search_query"}
+      ]
+    },
+    {"op": "format", "template": "{domain}{search_path}{search_query}", "output": "search_url"},
+    {"op": "fetch", "input": "search_url", "format": "html", "output": "page"},
+    {
+      "op": "select_records",
+      "input": "page",
+      "item_selector": "div.card.group",
+      "fields": {
+        "title": {"selector": "a.block[href][title]", "attribute": "title"},
+        "url": {"selector": "a.block[href][title]", "attribute": "href"}
+      },
+      "output": "cards"
+    },
+    {"op": "filter", "input": "cards", "field": "url", "predicate": "truthy", "value": true, "output": "cards"},
+    {"op": "dedupe", "input": "cards", "key": "url", "output": "cards"},
+    {
+      "op": "map",
+      "input": "cards",
+      "fields": {"title": "{title}", "url": "{url}", "source": "yts", "score": "1.0"},
+      "output": "results"
+    },
+    {"op": "parse_number", "input": "results", "field": "score", "output": "results"},
+    {"op": "if", "condition": {"type": "empty", "input": "results"}, "then_steps": [
+      {"op": "fail", "message": "No YTSRS results. Try another title or year."}
+    ]},
+    {"op": "emit_results", "input": "results"}
+  ],
+  "resolve": [
+    {"op": "fetch", "input": "url", "format": "html", "output": "detail"},
+    {
+      "op": "select_records",
+      "input": "detail",
+      "group_selector": "#torrents section.qbox[class*=\"qbox-\"]",
+      "group_fields": {
+        "quality": {"selector": "", "attribute": "class", "pattern": "qbox-([a-z0-9]+)", "group": 1}
+      },
+      "item_selector": "li[data-src]",
+      "fields": {
+        "name": {"selector": "p.rname", "exclude": ["span"]},
+        "size": {"selector": "span.rsize"},
+        "seeds": {"selector": "div[title]", "attribute": "title", "pattern": "([\\d,]+)[^\\d]{0,40}\\(seeds\\)", "group": 1},
+        "magnet": {"selector": "a.magnet-link[href^=\"magnet:\"]", "attribute": "href"}
+      },
+      "output": "magnet_rows"
+    },
+    {"op": "filter", "input": "magnet_rows", "field": "magnet", "predicate": "truthy", "value": true, "output": "magnet_rows"},
+    {"op": "dedupe", "input": "magnet_rows", "key": "magnet", "output": "magnet_rows"},
+    {"op": "lookup", "input": "magnet_rows", "field": "quality", "map": {"4k": "2160p", "1080": "1080p", "720": "720p"}, "output": "magnet_rows"},
+    {"op": "parse_number", "input": "magnet_rows", "field": "seeds", "strip": ",", "default": 0, "output": "magnet_rows"},
+    {"op": "sort", "input": "magnet_rows", "key": "seeds", "descending": true, "output": "magnets"},
+    {
+      "op": "if",
+      "condition": {"type": "truthy", "input": "magnets"},
+      "then_steps": [
+        {
+          "op": "if",
+          "condition": {"type": "count_greater", "input": "magnets", "value": 1},
+          "then_steps": [
+            {
+              "op": "map",
+              "input": "magnets",
+              "fields": {
+                "label": "[{quality}] {name}  ({size} · {seeds} seeds)",
+                "magnet": "{magnet}"
+              },
+              "output": "choices"
+            },
+            {"op": "choices", "input": "choices", "label": "label", "title": "Choose a release:"}
+          ],
+          "else_steps": [
+            {"op": "take", "input": "magnets", "index": 0, "output": "selected"},
+            {"op": "spread", "input": "selected"}
+          ]
+        },
+        {"op": "set", "value": [{}], "output": "single"},
+        {
+          "op": "map",
+          "input": "single",
+          "fields": {
+            "title": "{title}",
+            "url": "{magnet}",
+            "referer": "{url}",
+            "kind": "media"
+          },
+          "output": "media"
+        },
+        {"op": "emit_media", "input": "media", "kind": "media"}
+      ],
+      "else_steps": [
+        {"op": "capture", "input": "detail", "pattern": "(?s)srvMixin\\(JSON\\.parse\\('(.*?)'\\)\\)", "output": "raw_servers"},
+        {"op": "decode_escapes", "input": "raw_servers", "output": "server_json"},
+        {"op": "parse_json", "input": "server_json", "output": "parsed_servers"},
+        {"op": "json_path", "input": "parsed_servers", "path": "$.*", "output": "servers"},
+        {"op": "filter", "input": "servers", "field": "t", "predicate": "regex", "value": "^https://", "output": "servers"},
+        {"op": "filter", "input": "servers", "field": "t", "predicate": "not_contains", "value": "1moreseed.org", "output": "servers"},
+        {"op": "filter", "input": "servers", "field": "test", "predicate": "not_equals", "value": true, "output": "servers"},
+        {"op": "filter", "input": "servers", "field": "ads", "predicate": "not_equals", "value": true, "output": "servers"},
+        {"op": "dedupe", "input": "servers", "key": "t", "output": "servers"},
+        {"op": "sort", "input": "servers", "key": "st", "descending": true, "output": "servers"},
+        {"op": "sort", "input": "servers", "key": "n", "descending": true, "output": "clean_servers"},
+        {
+          "op": "if",
+          "condition": {"type": "truthy", "input": "clean_servers"},
+          "then_steps": [
+            {"op": "take", "input": "clean_servers", "index": 0, "output": "first_server"},
+            {"op": "spread", "input": "first_server"},
+            {"op": "slice", "input": "clean_servers", "start": 1, "output": "rest_servers"},
+            {"op": "pluck", "input": "rest_servers", "field": "t", "output": "fallbacks"},
+            {"op": "set", "value": [{}], "output": "single"},
+            {
+              "op": "map",
+              "input": "single",
+              "fields": {
+                "title": "{title}",
+                "url": "{t}",
+                "referer": "{url}",
+                "kind": "stream",
+                "fallbacks": "{fallbacks}"
+              },
+              "output": "media"
+            },
+            {"op": "emit_media", "input": "media", "kind": "stream"}
+          ],
+          "else_steps": [
+            {"op": "fail", "message": "No playable stream is available for this title."}
+          ]
+        }
+      ]
+    }
+  ]
+}
