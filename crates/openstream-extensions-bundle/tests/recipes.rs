@@ -25,6 +25,7 @@ struct FixtureRoute {
     final_url: Option<String>,
     media_type: Option<String>,
     is_media: bool,
+    is_hls: bool,
 }
 
 impl FixtureDocuments {
@@ -35,11 +36,10 @@ impl FixtureDocuments {
         let mut routes = BTreeMap::new();
         if let Some(fixtures) = fixtures {
             for (url, spec) in fixtures {
-                let file = spec
-                    .get("file")
-                    .and_then(Value::as_str)
-                    .ok_or("fixture missing file")?;
-                let body = fs::read_to_string(base.join("fixtures").join(file))?;
+                let body = match spec.get("file").and_then(Value::as_str) {
+                    Some(file) => fs::read_to_string(base.join("fixtures").join(file))?,
+                    None => String::new(),
+                };
                 let media_type = spec
                     .get("media_type")
                     .and_then(Value::as_str)
@@ -57,6 +57,7 @@ impl FixtureDocuments {
                             .map(str::to_owned),
                         media_type,
                         is_media,
+                        is_hls: spec.get("is_hls").and_then(Value::as_bool).unwrap_or(false),
                     },
                 );
             }
@@ -85,7 +86,7 @@ impl Documents for FixtureDocuments {
             media_type: route.media_type.clone(),
             disposition: None,
             is_media: route.is_media,
-            is_hls: false,
+            is_hls: route.is_hls,
         })
     }
 }
@@ -104,10 +105,25 @@ fn defaults(manifest: &RecipeManifest) -> BTreeMap<String, Value> {
                 Setting::Boolean { default } => json!(default),
                 Setting::Number { default, .. } => json!(default),
                 Setting::Strings { default } => json!(default),
+                Setting::Object { default } => json!(default),
             };
             (key.clone(), value)
         })
         .collect()
+}
+
+fn merge_object(
+    base: &mut serde_json::Map<String, Value>,
+    overrides: &serde_json::Map<String, Value>,
+) {
+    for (key, value) in overrides {
+        match (base.get_mut(key), value) {
+            (Some(Value::Object(nested)), Value::Object(over)) => merge_object(nested, over),
+            _ => {
+                base.insert(key.clone(), value.clone());
+            }
+        }
+    }
 }
 
 fn subset(expected: &Value, actual: &Value) -> bool {
@@ -133,11 +149,16 @@ async fn run_case(
 ) -> Result<(), String> {
     let mut values = defaults(manifest);
     if let Some(settings) = case.get("settings").and_then(Value::as_object) {
-        values.extend(
-            settings
-                .iter()
-                .map(|(key, value)| (key.clone(), value.clone())),
-        );
+        for (key, value) in settings {
+            match (values.get_mut(key), value) {
+                (Some(Value::Object(base)), Value::Object(overrides)) => {
+                    merge_object(base, overrides);
+                }
+                _ => {
+                    values.insert(key.clone(), value.clone());
+                }
+            }
+        }
     }
     let phase = case
         .get("phase")
