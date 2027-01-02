@@ -1,0 +1,13 @@
+{
+  "fixtures": {},
+  "cases": [
+    {
+      "name": "aggregate recipe search phase is a no-op because runtime expands requires",
+      "phase": "search",
+      "query": "Leo",
+      "expect": {
+        "results": []
+      }
+    }
+  ]
+}

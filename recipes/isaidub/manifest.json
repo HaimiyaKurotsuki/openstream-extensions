@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": "^1.0",
+  "minAppVersion": "0.1.0",
+  "id": "isaidub",
+  "name": "Isaidub",
+  "version": "1.0.0",
+  "description": "Search Isaidub Tamil dubbed and English catalogues and resolve download links.",
+  "monogram": "ID",
+  "updateUrl": "https://raw.githubusercontent.com/k-karthikn/openstream-extensions/main/recipes/isaidub/manifest.json",
+  "capabilities": {
+    "supports": true,
+    "yearMode": "catalogue",
+    "aggregate": false
+  },
+  "permissions": {
+    "hosts": [
+      "isaidubmovies.com",
+      "*.isaidubmovies.com"
+    ]
+  },
+  "settings": {
+    "mode": {
+      "type": "enum",
+      "default": "dubbed",
+      "options": ["dubbed", "english"]
+    },
+    "domains": {
+      "type": "object",
+      "default": {
+        "site": "https://isaidubmovies.com"
+      }
+    },
+    "endpoints": {
+      "type": "object",
+      "default": {
+        "atoz_dubbed": "/tamil-atoz-dubbed-movies/",
+        "by_letter_dubbed": "/tamil-atoz-dubbed-movies/{first}",
+        "by_year_dubbed": "/tamil-{year}-dubbed-movies/",
+        "dubbed_movies": "/movie/tamil-dubbed-movies-download/",
+        "english_movies": "/movie/hollywood-movies-in-english/"
+      }
+    },
+    "junk_titles": {
+      "type": "strings",
+      "default": []
+    }
+  },
+  "search": [
+    {"op": "get", "input": "domains", "path": "site", "output": "site"},
+    {"op": "get", "input": "endpoints", "path": "atoz_dubbed", "output": "atoz_dubbed_path"},
+    {"op": "get", "input": "endpoints", "path": "by_letter_dubbed", "output": "by_letter_dubbed_path"},
+    {"op": "get", "input": "endpoints", "path": "by_year_dubbed", "output": "by_year_dubbed_path"},
+    {"op": "get", "input": "endpoints", "path": "dubbed_movies", "output": "dubbed_movies_path"},
+    {"op": "get", "input": "endpoints", "path": "english_movies", "output": "english_movies_path"},
+    {"op": "normalize", "input": "mode", "mode": "words", "output": "mode_norm"},
+    {"op": "normalize", "input": "query", "mode": "words", "output": "needle"},
+    {"op": "format", "template": "{site}/", "output": "home_url"},
+    {
+      "op": "if",
+      "condition": {"type": "equals", "input": "mode_norm", "value": "english"},
+      "then_steps": [
+        {"op": "validate", "input": "needle", "rule": "non_empty", "message": "Enter a movie title."},
+        {
+          "op": "if",
+          "condition": {"type": "truthy", "input": "year"},
+          "then_steps": [
+            {"op": "validate", "input": "year", "rule": "release_year", "message": "Enter a four-digit release year."}
+          ],
+          "else_steps": [
+            {"op": "validate", "input": "needle", "rule": "ascii_first_letter", "message": "Add a release year for titles starting with a number or Tamil letter."}
+          ]
+        },
+        {"op": "fetch", "input": "home_url", "format": "html", "output": "home_page"},
+        {"op": "select", "input": "home_page", "selector": "a[href]", "attribute": "href", "output": "home_links"},
+        {"op": "join_url", "base": "home_url", "input": "home_links", "output": "resolved_links"},
+        {"op": "filter", "input": "resolved_links", "predicate": "path_equals", "value": "{english_movies_path}", "output": "catalogue_roots"},
+        {
+          "op": "if",
+          "condition": {"type": "truthy", "input": "catalogue_roots"},
+          "then_steps": [
+            {"op": "take", "input": "catalogue_roots", "index": 0, "output": "root"}
+          ],
+          "else_steps": [
+            {"op": "format", "template": "{home_url}", "output": "root"}
+          ]
+        },
+        {"op": "join_url", "base": "root", "input": "english_movies_path", "output": "start_url"},
+        {
+          "op": "crawl",
+          "input": "start_url",
+          "entry_selector": ".f a[href], .folder a[href]",
+          "link_selector": "",
+          "next_selector": ".pagination a[href], .pagecontent a[href], a[rel=next]",
+          "max_pages": 20,
+          "max_items": 200,
+          "query": "needle",
+          "junk": "junk_titles",
+          "mode": "smart",
+          "output": "entries"
+        },
+        {
+          "op": "if",
+          "condition": {"type": "truthy", "input": "year"},
+          "then_steps": [
+            {
+              "op": "filter",
+              "input": "entries",
+              "field": "title",
+              "predicate": "regex",
+              "value": "(?:^|[^0-9]){year}(?:[^0-9]|$)",
+              "output": "entries"
+            }
+          ]
+        }
+      ],
+      "else_steps": [
+        {
+          "op": "if",
+          "condition": {"type": "truthy", "input": "needle"},
+          "then_steps": [
+            {
+              "op": "if",
+              "condition": {"type": "truthy", "input": "year"},
+              "then_steps": [
+                {"op": "validate", "input": "year", "rule": "release_year", "message": "Enter a four-digit release year."},
+                {"op": "render", "input": "by_year_dubbed_path", "output": "chosen_path"}
+              ],
+              "else_steps": [
+                {"op": "validate", "input": "needle", "rule": "ascii_first_letter", "message": "Add a release year for titles starting with a number or Tamil letter."},
+                {"op": "take", "input": "needle", "index": 0, "output": "first"},
+                {"op": "render", "input": "by_letter_dubbed_path", "output": "chosen_path"}
+              ]
+            }
+          ],
+          "else_steps": [
+            {"op": "render", "input": "dubbed_movies_path", "output": "chosen_path"}
+          ]
+        },
+        {"op": "fetch", "input": "home_url", "format": "html", "output": "home_page"},
+        {"op": "select", "input": "home_page", "selector": "a[href]", "attribute": "href", "output": "home_links"},
+        {"op": "join_url", "base": "home_url", "input": "home_links", "output": "resolved_links"},
+        {"op": "filter", "input": "resolved_links", "predicate": "path_equals", "value": "{atoz_dubbed_path}", "output": "catalogue_roots"},
+        {
+          "op": "if",
+          "condition": {"type": "truthy", "input": "catalogue_roots"},
+          "then_steps": [
+            {"op": "take", "input": "catalogue_roots", "index": 0, "output": "root"}
+          ],
+          "else_steps": [
+            {"op": "format", "template": "{home_url}", "output": "root"}
+          ]
+        },
+        {"op": "join_url", "base": "root", "input": "chosen_path", "output": "start_url"},
+        {
+          "op": "crawl",
+          "input": "start_url",
+          "entry_selector": ".f a[href], .folder a[href]",
+          "link_selector": "",
+          "next_selector": ".pagination a[href], .pagecontent a[href], a[rel=next]",
+          "max_pages": 20,
+          "max_items": 200,
+          "query": "needle",
+          "junk": "junk_titles",
+          "mode": "smart",
+          "output": "entries"
+        }
+      ]
+    },
+    {
+      "op": "map",
+      "input": "entries",
+      "fields": {
+        "title": "{title}",
+        "url": "{url}",
+        "source": "Isaidub",
+        "referer": "{referer}",
+        "score": "0.0"
+      },
+      "output": "results"
+    },
+    {"op": "parse_number", "input": "results", "field": "score", "output": "results"},
+    {"op": "emit_results", "input": "results"}
+  ],
+  "resolve": [
+    {
+      "op": "resolve_chain",
+      "url": "url",
+      "title": "title",
+      "referer": "url",
+      "downloads": ".dlink a[href], a.coral[href]",
+      "entries": ".f a[href], .folder a[href]",
+      "generic_links": "a[download][href], a.download[href], a[class*='download'][href], a[class*='server'][href], .download a[href], .server a[href], a.btn[href], a.button[href]",
+      "junk": "junk_titles",
+      "watch_pattern": "(?i)watch|play online",
+      "max_hops": 25,
+      "output": "media"
+    },
+    {"op": "emit_media", "input": "media", "kind": "media"}
+  ]
+}

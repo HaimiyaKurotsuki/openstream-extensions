@@ -1,0 +1,235 @@
+{
+  "fixtures": {
+    "https://isaidubmovies.com/": {
+      "file": "home.html"
+    },
+    "https://isaidubmovies.com/movie/tamil-dubbed-movies-download/": {
+      "file": "dubbed_list.html"
+    },
+    "https://isaidubmovies.com/tamil-atoz-dubbed-movies/v": {
+      "file": "dubbed_letter_v.html"
+    },
+    "https://isaidubmovies.com/tamil-2009-dubbed-movies/": {
+      "file": "dubbed_year_2009.html"
+    },
+    "https://www.isaidubmovies.com/": {
+      "file": "home_english_cross.html"
+    },
+    "https://catalogue.isaidubmovies.com/movie/hollywood-movies-in-english/": {
+      "file": "english_page1.html"
+    },
+    "https://catalogue.isaidubmovies.com/movie/hollywood-movies-in-english/?page=2": {
+      "file": "english_page2.html"
+    },
+    "https://alt.isaidubmovies.com/": {
+      "file": "home_empty.html"
+    },
+    "https://alt.isaidubmovies.com/english/hollywood/": {
+      "file": "english_custom.html"
+    },
+    "https://isaidubmovies.com/virus/": {
+      "file": "movie.html"
+    },
+    "https://isaidubmovies.com/file": {
+      "media_type": "video/mp4"
+    },
+    "https://isaidubmovies.com/entries/": {
+      "file": "movie_entries.html"
+    },
+    "https://isaidubmovies.com/server-page/": {
+      "file": "server_page.html"
+    },
+    "https://isaidubmovies.com/real": {
+      "media_type": "video/mp4"
+    },
+    "https://isaidubmovies.com/empty/": {
+      "file": "empty_movie.html"
+    }
+  },
+  "cases": [
+    {
+      "name": "dubbed mode without query lists dubbed endpoint",
+      "phase": "search",
+      "query": "",
+      "expect": {
+        "results": [
+          {
+            "title": "Dubbed Movie",
+            "url": "https://isaidubmovies.com/movie/",
+            "source": "Isaidub",
+            "referer": "https://isaidubmovies.com/movie/tamil-dubbed-movies-download/",
+            "score": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "dubbed letter search uses letter path and filters",
+      "phase": "search",
+      "query": "  Virus  ",
+      "expect": {
+        "results": [
+          {
+            "title": "Virus (1999)",
+            "url": "https://isaidubmovies.com/virus/",
+            "source": "Isaidub",
+            "referer": "https://isaidubmovies.com/tamil-atoz-dubbed-movies/v"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dubbed year search uses year path",
+      "phase": "search",
+      "query": "Avatar",
+      "year": 2009,
+      "expect": {
+        "results": [
+          {
+            "title": "Avatar (2009)",
+            "url": "https://isaidubmovies.com/avatar/",
+            "source": "Isaidub",
+            "referer": "https://isaidubmovies.com/tamil-2009-dubbed-movies/"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dubbed search rejects short year",
+      "phase": "search",
+      "query": "Avatar",
+      "year": 9,
+      "expect": {
+        "error_contains": "Enter a four-digit release year."
+      }
+    },
+    {
+      "name": "dubbed search requires year for numeric titles",
+      "phase": "search",
+      "query": "2012",
+      "expect": {
+        "error_contains": "Add a release year"
+      }
+    },
+    {
+      "name": "english search follows cross-host catalogue root and filters exact year",
+      "phase": "search",
+      "query": "Avatar",
+      "year": 2009,
+      "settings": {
+        "mode": "english",
+        "domains": {
+          "site": "https://www.isaidubmovies.com"
+        }
+      },
+      "expect": {
+        "results": [
+          {
+            "title": "Avatar (2009)",
+            "url": "https://catalogue.isaidubmovies.com/avatar-2009/",
+            "source": "Isaidub",
+            "referer": "https://catalogue.isaidubmovies.com/movie/hollywood-movies-in-english/"
+          },
+          {
+            "title": "Avatar (2009) HD",
+            "url": "https://catalogue.isaidubmovies.com/avatar-2009-hd/",
+            "source": "Isaidub",
+            "referer": "https://catalogue.isaidubmovies.com/movie/hollywood-movies-in-english/?page=2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "english search uses configured endpoint and falls back to home root",
+      "phase": "search",
+      "query": "Avatar",
+      "settings": {
+        "mode": "English",
+        "domains": {
+          "site": "https://alt.isaidubmovies.com"
+        },
+        "endpoints": {
+          "english_movies": "/english/hollywood/"
+        }
+      },
+      "expect": {
+        "results": [
+          {
+            "title": "Avatar",
+            "url": "https://alt.isaidubmovies.com/avatar/",
+            "referer": "https://alt.isaidubmovies.com/english/hollywood/"
+          }
+        ]
+      }
+    },
+    {
+      "name": "english search rejects blank query before network",
+      "phase": "search",
+      "query": "   ",
+      "settings": {
+        "mode": "english",
+        "domains": {
+          "site": "https://missing.isaidubmovies.com"
+        }
+      },
+      "expect": {
+        "error_contains": "Enter a movie title."
+      }
+    },
+    {
+      "name": "english search rejects bad year before network",
+      "phase": "search",
+      "query": "Avatar",
+      "year": 9,
+      "settings": {
+        "mode": "english",
+        "domains": {
+          "site": "https://missing.isaidubmovies.com"
+        }
+      },
+      "expect": {
+        "error_contains": "Enter a four-digit release year."
+      }
+    },
+    {
+      "name": "resolve follows download link to media",
+      "phase": "resolve",
+      "title": "Virus",
+      "url": "https://isaidubmovies.com/virus/",
+      "expect": {
+        "media": {
+          "url": "https://isaidubmovies.com/file",
+          "title": "Virus",
+          "referer": "https://isaidubmovies.com/virus/",
+          "kind": "media"
+        }
+      }
+    },
+    {
+      "name": "resolve follows entry page and skips watch and junk links",
+      "phase": "resolve",
+      "title": "Virus",
+      "url": "https://isaidubmovies.com/entries/",
+      "settings": {
+        "junk_titles": ["Virus Junk"]
+      },
+      "expect": {
+        "media": {
+          "url": "https://isaidubmovies.com/real",
+          "title": "Virus",
+          "referer": "https://isaidubmovies.com/server-page/",
+          "kind": "media"
+        }
+      }
+    },
+    {
+      "name": "resolve fails when no links exist",
+      "phase": "resolve",
+      "title": "Virus",
+      "url": "https://isaidubmovies.com/empty/",
+      "expect": {
+        "error_contains": "no download or media links found"
+      }
+    }
+  ]
+}

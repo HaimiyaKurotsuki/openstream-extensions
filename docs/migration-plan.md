@@ -4,22 +4,19 @@
 
 Update this checklist after each coherent commit.
 
-The Cargo workspace, catalog and embedded-data bundle scaffold are in place.
-The catalog is empty until the first recipe is ported and parity-tested.
+All four declarative recipes (`yts`, `moviesda`, `isaidub`, `dubbed`) are ported,
+offline-tested, listed in `recipes/catalog.json`, and embedded in the bundle crate.
+`anime` is deferred from v0.1 (see Step 5 below).
 
-- [ ] Step 1 — `yts` recipe vertical slice (unblocked: `openstream-api` recipe schema v1 exists)
-- [ ] Step 2 — `moviesda` recipe
-- [ ] Step 3 — `isaidub` recipe
-- [ ] Step 4 — `dubbed` aggregate recipe
-- [ ] Step 5 — `anime` compiled built-in or deferral
+- [x] Step 1 — `yts` recipe vertical slice (unblocked: `openstream-api` recipe schema v1 exists)
+- [x] Step 2 — `moviesda` recipe
+- [x] Step 3 — `isaidub` recipe
+- [x] Step 4 — `dubbed` aggregate recipe
+- [x] Step 5 — `anime` deferred from v0.1 (requires `yt-dlp`; keep out of default bundle)
 
-**Next task:** Step 1 — create the recipe workspace layout (`recipes/catalog.json`,
-`recipes/yts/manifest.json`, `recipes/yts/tests/` fixtures and cases) and the
-`crates/openstream-extensions-bundle/` crate, pinning `openstream-api` to the current
-OpenStream `main` commit. If an OpenStream hook (validator/bundle contract) is not available
-yet, keep the bundle crate to embedded manifest data and fixtures and note the dependency in
-this plan. Use defaults for open questions, add offline tests, commit, and tick the checklist.
-Start without waiting for another prompt.
+**Next task:** All v0.1 default recipes are complete and bundled. Future work: revisit
+`anime` as a native Rust/HTTP compiled built-in (without `yt-dlp`), and add `rust-anything`
+recordings/gates if pure Rust parity units are added.
 
 Status: active implementation plan (docs approved 2027-01-01).
 
@@ -145,16 +142,33 @@ by core.
 
 ### Step 3 — `isaidub` recipe
 
-- Same crawl recipe pattern with `mode` setting (dubbed default, english alternative) and
+- Same crawl recipe pattern with `mode` setting (`dubbed` default, `english` alternative) and
   mode-specific endpoints/validations; port regression fixtures (`tests/test_isaidub_*`).
+- **Deliberate difference:** Python's English-mode year filter regex uses lookaround
+  `(?<!\d){year}(?!\d)`, which Rust's `regex` crate does not support. The recipe uses the
+  equivalent non-lookaround pattern `(?:^|[^0-9]){year}(?:[^0-9]|$)` (validated via
+  OpenStream's templated regex filter support).
+- **Deliberate difference:** `english` mode validates `ascii_first_letter` when `year` is
+  omitted, matching `dubbed` mode and Python `validate_search`.
 
 ### Step 4 — `dubbed` aggregate recipe
 
-- Aggregate recipe `requires` moviesda + isaidub through the registry; tolerates per-source
-  failures; `aggregate=True` (skipped in global fan-out); standalone search/resolve behavior
-  preserved; port regression tests (`tests/test_dubbed_*`).
+- Aggregate recipe declares `requires: ["moviesda", "isaidub"]` and `capabilities.aggregate:
+  true`, with empty `permissions.hosts`, `search: []`, and `resolve: []`.
+- **Deliberate differences (runtime-owned aggregate behavior):** OpenStream's
+  `Runtime::search_plan` and `Runtime::search_extension` expand non-aggregate dependency
+  providers and skip aggregate provider search steps during fan-out. `search.rs` overwrites
+  `result.source` with `<extension_id>/<provider_id>` and tolerates per-source failures via
+  `Coverage` entries instead of Python's `[Moviesda]` / `[Isaidub]` title prefixes and console
+  warnings. Resolve is performed by the dependency provider matching `result.source`.
 
-### Step 5 — `anime` compiled built-in (or deferral)
+### Step 5 — `anime` compiled built-in (deferred from v0.1)
+
+- **Decision (2027-01-02): defer from v0.1.** Keep `anime` out of `recipes/catalog.json` and
+  `DEFAULT_RECIPES`. The Python implementation shells out to `yt-dlp` for channel/playlist
+  listing and stream resolution, which mobile apps cannot ship as a sidecar and OpenStream
+  does not require on desktop. Revisit later only if a native Rust/HTTP compiled built-in
+  without `yt-dlp` is viable.
 
 - Behavior: channel catalogue search, playlist = series, video = episode, local ranking
   (trailers/PVs ranked below series), skip private/deleted slots and scheduled premieres, bare

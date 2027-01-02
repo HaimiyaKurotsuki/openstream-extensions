@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": "^1.0",
+  "minAppVersion": "0.1.0",
+  "id": "dubbed",
+  "name": "Dubbed",
+  "version": "1.0.0",
+  "description": "Combined dubbed search across Moviesda and Isaidub.",
+  "monogram": "DB",
+  "updateUrl": "https://raw.githubusercontent.com/k-karthikn/openstream-extensions/main/recipes/dubbed/manifest.json",
+  "requires": [
+    "moviesda",
+    "isaidub"
+  ],
+  "capabilities": {
+    "supports": true,
+    "yearMode": "catalogue",
+    "aggregate": true
+  },
+  "permissions": {
+    "hosts": []
+  },
+  "settings": {},
+  "search": [],
+  "resolve": []
+}
